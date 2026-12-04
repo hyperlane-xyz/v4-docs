@@ -68,6 +68,7 @@
                 "group": "Hyperlane Warp Routes",
                 "pages": [
                   "docs/applications/warp-routes/overview",
+                  "docs/applications/warp-routes/ownership",
                   "docs/applications/warp-routes/interface",
                   "docs/applications/warp-routes/types",
                   "docs/applications/warp-routes/example-usage",

@@ -1,0 +1,58 @@
+---
+title: "Warp Route Ownership"
+description: "Choose multisigs for Warp Route governance, a signer for emergency pausing, and Interchain Accounts for remote EVM legs."
+---
+
+| Production role | Recommended owner | What a compromised owner could do |
+| --- | --- | --- |
+| Warp leg owner | A multisig, such as a Safe | Change which transfers the leg accepts, putting funds on that chain at risk. |
+| Pausable ISM owner | Hyperlane's Turnkey pauser or a dedicated emergency signer. A single EOA can serve this role. | Halt inbound deliveries or resume them before an incident is resolved. |
+| Controller of multiple EVM legs | One Ethereum multisig controlling an Interchain Account (ICA) on each remote chain | Change the configuration of every leg its ICAs own. |
+
+## Warp leg owner
+
+A Warp Route has a token router, or **leg**, on each chain. Its owner chooses the Interchain Security Module (ISM) that verifies inbound transfers. Hyperlane recommends a multisig for this role. With a single externally owned account (EOA), one compromised key is enough to replace the ISM with one that accepts forged messages. The leg could then mint tokens or release collateral for a transfer that never happened.
+
+With one Safe per chain, signers approve changes in the Safe on the chain they want to update.
+
+```mermaid
+flowchart TB
+    subgraph Ethereum
+        ethSafe["Ethereum Safe"] -->|owns| ethLeg["Ethereum leg"]
+    end
+    subgraph Base
+        baseSafe["Base Safe"] -->|owns| baseLeg["Base leg"]
+    end
+    subgraph Arbitrum
+        arbSafe["Arbitrum Safe"] -->|owns| arbLeg["Arbitrum leg"]
+    end
+```
+
+To hand a leg over to a multisig, follow the [ownership transfer guide](/docs/guides/production/warp-route-deployment/transfer-warp-route-ownership). For routes with significant value, consider a [governance timelock](/docs/guides/production/warp-route-deployment/govern-with-timelocks) for changes such as replacing the ISM.
+
+## Pausable ISM owner
+
+Give the Pausable ISM on each destination a signer that can respond immediately. A dedicated EOA is suitable because its authority on the module is limited to emergency operations and ownership of that module. Keep the leg itself under multisig governance. Pausing takes effect when the transaction confirms and stops inbound deliveries on that leg.
+
+Hyperlane recommends its **Turnkey pauser** by default and offers to manage it as a paid service. On EVM chains, its address is `0x60Cc386C85717CB51C2827A75e14826883dF5da4`. Under the Turnkey signing policy, **one engineer can pause immediately**. Unpausing requires approval from **both designated engineers (2 of 2)**. See [Configure Pausable ISM](/docs/guides/production/warp-route-deployment/configure-pausable-ism) for the operator workflow.
+
+## Advanced: Govern remote legs with Interchain Accounts
+
+As a route grows, each additional Safe brings another signer set to maintain. For routes with several EVM legs, Hyperlane recommends approving governance changes in one Ethereum multisig. The Safe can own the Ethereum leg directly and control each remote leg through an ICA on that leg's chain.
+
+```mermaid
+flowchart TB
+    subgraph Ethereum
+        ethSafe["Ethereum Safe"] -->|owns| ethLeg["Ethereum leg"]
+    end
+    subgraph Base
+        baseICA["Base ICA"] -->|owns| baseLeg["Base leg"]
+    end
+    subgraph Arbitrum
+        arbICA["Arbitrum ICA"] -->|owns| arbLeg["Arbitrum leg"]
+    end
+    ethSafe -->|Hyperlane message| baseICA
+    ethSafe -->|Hyperlane message| arbICA
+```
+
+For each remote EVM chain, [derive the ICA address](/docs/applications/interchain-account/example-usage#determine-addresses) for the Ethereum Safe and set it as that leg's owner. To change the Base leg, for example, signers approve an ICA call in the Ethereum Safe. Hyperlane delivers the message to Base, where the Base ICA calls the leg as its owner. Keep the emergency pauser local so it can act even if message delivery is delayed. See [How Interchain Accounts work](/docs/applications/interchain-account/overview).
