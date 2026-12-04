@@ -47,15 +47,13 @@ When the ISM is unpaused, pending messages become deliverable again and the rela
 
 ## What you control as the owner
 
-The `PausableIsm` contract is `Ownable`. The owner is the only address allowed to call `pause()` and `unpause()`. The same signing process used for other HWR admin actions applies here.
+The `PausableIsm` contract is `Ownable`. The owner is the only address allowed to call `pause()` and `unpause()`. For guidance on choosing an emergency signer, see [Warp Route Ownership](/docs/applications/warp-routes/ownership#pausable-ism-owner).
 
 ## Pause the HWR
 
 <Info>
-  **Pausing and unpausing requires the owner of the `PausableIsm`** — typically
-  the same multisig that owns the HWR. If you are not the owner, you can still
-  use `warp read` to inspect the current state, but you will not be able to
-  change it.
+  Use `warp read` to find the `owner` on the `pausableIsm` module for the
+  destination you need to pause. This address can differ from the leg owner.
 </Info>
 
 The owner sends a `pause()` transaction directly to the Pausable ISM contract. The pause takes effect as soon as the transaction is confirmed on-chain.
@@ -88,7 +86,7 @@ yourchain:
 
 ### Step 2: Send the pause transaction
 
-From the owner multisig, send a single transaction:
+From the Pausable ISM owner address, send a single transaction:
 
 - **to:** the Pausable ISM address
 - **data:** `pause()` (function selector `0x8456cb59`)
@@ -102,12 +100,12 @@ Repeat on each destination chain that needs to be stopped.
 
 ## Unpause the HWR
 
-To unpause, the owner sends an `unpause()` transaction (function selector `0x3f4ba83a`) from the owner multisig to the Pausable ISM address. Pending messages will start delivering as the relayer processes them.
+To unpause, the owner sends an `unpause()` transaction (function selector `0x3f4ba83a`) to the Pausable ISM address. Pending messages will start delivering as the relayer processes them.
 
 Verify with `paused()` on the contract or re-run `warp read` — the value should now be `false`.
 
 ## Recommendations
 
-- **Practice on a testnet route before you need it.** A short drill — find the address, build the `pause()` transaction, collect signatures, broadcast — surfaces issues with the signing process while the stakes are low.
-- **Document signer availability out of band.** The Pausable ISM is only as responsive as the signers behind the owner multisig.
+- **Practice on a testnet route before you need it.** A short drill — find the address, build the `pause()` transaction, obtain the required approval, broadcast — surfaces issues with the signing process while the stakes are low.
+- **Document signer availability out of band.** The Pausable ISM is only as responsive as the signers authorized to pause it.
 - **Pause is containment, not resolution.** Pausing stops new deliveries but does not fix the underlying issue. Unpausing requires confidence that the incident has been resolved or mitigated.
