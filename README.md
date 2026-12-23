@@ -40,5 +40,6 @@ For questions about Hyperlane:
 
 ## Troubleshooting
 
-- **Mintlify dev isn't running**: Run `mintlify install` to re-install dependencies
+- **`mint` command not found**: Follow the [installation steps](#local-development) to install the CLI.
+- **Configuration file not found**: Run `mint dev` from the repository root, which contains `docs.json`.
 - **Build errors**: Check that all referenced files exist and paths are correct
